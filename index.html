@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kartenatelier">
+<meta name="theme-color" content="#f8f7f1">
+<title>Grußkarten – Mein Kartenatelier</title>
+<style>
+:root{
+  --ink:#28362f;
+  --muted:#718078;
+  --sage:#dfe8df;
+  --sage2:#eef3ed;
+  --cream:#f8f7f1;
+  --line:#dce3dc;
+  --green:#466653;
+  --white:#fff;
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+  --safe-left:env(safe-area-inset-left, 0px);
+  --safe-right:env(safe-area-inset-right, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#f3f5f1;color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;overscroll-behavior-y:none}
+header{
+  padding:calc(16px + var(--safe-top)) clamp(16px,4vw,48px) 16px;
+  background:var(--cream);
+  border-bottom:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.brand{font-family:Georgia,serif;font-size:23px;letter-spacing:.02em}
+.brand small{display:block;font:10.5px system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.header-note{font-size:12px;color:var(--muted)}
+main{
+  max-width:1240px;
+  margin:20px auto;
+  padding:0 clamp(12px,3vw,20px) calc(86px + var(--safe-bottom));
+}
+.intro{margin-bottom:16px}
+.intro h1{font:clamp(25px,5vw,32px) Georgia,serif;margin:0 0 4px}
+.intro p{margin:0;color:var(--muted);font-size:14px}
+
+.tabs{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:16px 0;
+}
+.tab,button{
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:11px 16px;
+  background:white;
+  color:var(--ink);
+  cursor:pointer;
+  font:inherit;
+  min-height:44px;
+  touch-action:manipulation;
+}
+.tab.active,.primary{background:var(--green);color:white;border-color:var(--green)}
+button:active,.tab:active{transform:scale(0.98)}
+button:hover,.tab:hover{filter:brightness(.97)}
+
+.layout{
+  display:grid;
+  grid-template-columns:minmax(280px,390px) minmax(320px,1fr);
+  gap:22px;
+  align-items:start;
+}
+.panel{
+  background:white;
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 5px 22px #26392b0a;
+}
+h2{font:21px Georgia,serif;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
+input,textarea,select{
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:12px 13px;
+  font-size:16px; /* Verhindert automatisches Zoomen in iOS Safari */
+  font-family:inherit;
+  background:#fff;
+  color:var(--ink);
+  min-height:44px;
+}
+input[type="file"]{padding:9px 10px;font-size:14px}
+input[type="range"]{padding:0;border:none;accent-color:var(--green);cursor:pointer;min-height:36px}
+textarea{min-height:92px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+
+.crop-controls{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--sage2)}
+.crop-row{display:flex;align-items:center;gap:10px;margin-top:6px}
+.crop-row span{font-size:12px;color:var(--muted);min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.crop-head{display:flex;justify-content:space-between;align-items:center}
+.crop-head label{margin:0}
+.crop-reset{padding:6px 12px;font-size:12px;min-height:34px}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions button{flex:1;min-width:130px}
+
+.preview-wrap{
+  background:#e9eee8;
+  border-radius:16px;
+  padding:clamp(10px,3vw,26px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:360px;
+}
+.card{
+  position:relative;
+  width:min(100%,720px);
+  aspect-ratio:1.414;
+  background:#f8f7f1;
+  overflow:hidden;
+  box-shadow:0 14px 38px #24372c25;
+  display:flex;
+  flex-direction:column;
+}
+.photo{
+  height:64%;
+  position:relative;
+  background:linear-gradient(135deg,#dce6dc,#b8c9ba);
+  overflow:hidden;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.photo.draggable{cursor:grab}
+.photo.dragging{cursor:grabbing}
+.photo img{
+  position:absolute;
+  top:0;
+  left:0;
+  max-width:none;
+  max-height:none;
+  display:none;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-drag:none;
+  transform-origin:0 0;
+}
+.photo .drag-hint{
+  position:absolute;
+  right:8px;
+  bottom:8px;
+  background:#28362fc4;
+  color:#fff;
+  font-size:11px;
+  padding:4px 9px;
+  border-radius:999px;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .2s;
+}
+.photo.draggable:hover .drag-hint,.photo.dragging .drag-hint{opacity:1}
+.photo .placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#63786a;text-align:center;padding:16px}
+.photo .placeholder span{font-size:36px;display:block}
+.card-copy{
+  flex:1;
+  padding:clamp(10px,2.8vw,28px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  text-align:center;
+  position:relative;
+}
+.card-copy:before{content:"";position:absolute;top:8px;left:50%;width:40px;height:1px;background:#a9b8a9;transform:translateX(-50%)}
+.greeting{font:clamp(16px,3.2vw,34px)/1.18 Georgia,serif;color:#344b3b;margin:4px 0 6px}
+.personal{font:clamp(10px,1.5vw,16px)/1.42 Georgia,serif;color:#526357;white-space:pre-wrap;max-width:92%;align-self:center}
+.sender{font:italic clamp(10px,1.3vw,14px) Georgia,serif;color:#78877b;margin-top:8px}
+
+.card.botanical .photo{height:61%}.card.botanical .card-copy{background:#f5f4ec}
+.card.framed{padding:10px}.card.framed .photo{height:61%}.card.framed .card-copy{background:#fff}
+.card.framed:after{content:"";position:absolute;inset:10px;border:1px solid #c5d0c3;pointer-events:none}
+.card.green{background:#e7eee6}.card.green .card-copy{background:#e7eee6}.card.green .greeting{color:#294b38}
+
+.saved-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.saved{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.saved strong{display:block;font-family:Georgia,serif;font-size:17px}
+.saved p{font-size:13px;color:var(--muted);margin:5px 0 12px}
+.saved .actions{margin:0}
+.saved .actions button{padding:8px 12px;font-size:13px;min-height:40px;min-width:0}
+
+.hidden{display:none!important}
+.status{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+.ios-tip{
+  margin-top:14px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:var(--cream);
+  border:1px solid var(--line);
+  font-size:12.5px;
+  color:var(--muted);
+}
+
+/* Mobile-optimierte Bottom-Navigation auf iPhone */
+.bottom-nav{
+  display:none;
+}
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr;gap:16px}
+  .preview-panel{order:-1}
+  .preview-wrap{min-height:0}
+  .card{width:100%}
+  .header-note{display:none}
+  .tabs{display:none}
+  .panel{padding:16px;border-radius:16px}
+  .photo .drag-hint{opacity:0.85;font-size:10px}
+  .bottom-nav{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:50;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    background:#f8f7f1f2;
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);
+    padding:6px calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+    gap:4px;
+  }
+  .bottom-nav button{
+    border:none;
+    background:transparent;
+    border-radius:12px;
+    padding:6px 4px;
+    min-height:48px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    color:var(--muted);
+    gap:2px;
+  }
+  .bottom-nav button .ico{font-size:18px;line-height:1}
+  .bottom-nav button.active{
+    background:var(--sage);
+    color:var(--green);
+    font-weight:600;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Mein Kartenatelier<small>Persönliche Grüße · schlicht &amp; herzlich</small></div>
+  <div class="header-note">Deine Karten bleiben in diesem Browser gespeichert.</div>
+</header>
+<main>
+  <div class="intro">
+    <h1>Eine Karte, die von Herzen kommt.</h1>
+    <p>Foto auswählen, Ausschnitt anpassen, Worte ergänzen und direkt teilen.</p>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="editor" type="button">Karte gestalten</button>
+    <button class="tab" data-tab="saved" type="button">Meine Karten</button>
+    <button class="tab" data-tab="texts" type="button">Textbausteine</button>
+  </nav>
+
+  <section id="editor">
+    <div class="layout">
+      <div class="panel">
+        <h2>Deine Karte</h2>
+        <label for="photoInput">Foto</label>
+        <input id="photoInput" type="file" accept="image/*">
+        <div class="hint">Am besten eignen sich gut belichtete Querformat-Fotos.</div>
+
+        <div class="crop-controls hidden" id="cropControls">
+          <div class="crop-head">
+            <label for="zoomRange">Fotoausschnitt &amp; Zoom</label>
+            <button class="crop-reset" id="resetCrop" type="button">Zentrieren</button>
+          </div>
+          <div class="crop-row">
+            <input id="zoomRange" type="range" min="1" max="3" step="0.01" value="1">
+            <span id="zoomValue">100 %</span>
+          </div>
+          <div class="hint">Im Foto ziehen zum Verschieben. Auf dem iPhone mit 2 Fingern (Pinch) oder dem Regler zoomen.</div>
+        </div>
+
+        <label for="occasion">Anlass / Kartentitel</label>
+        <input id="occasion" value="Weihnachten">
+        <label for="greeting">Grußzeile</label>
+        <input id="greeting" value="Wir wünschen euch fröhliche Weihnachten">
+        <label for="message">Dein individueller Text</label>
+        <textarea id="message" placeholder="Hier ist Platz für persönliche Worte …"></textarea>
+        <label for="sender">Absender (optional)</label>
+        <input id="sender" placeholder="Eure Familie">
+        <label for="design">Design</label>
+        <select id="design">
+          <option value="classic">Natürlich &amp; klar</option>
+          <option value="botanical">Sanftes Naturgrün</option>
+          <option value="framed">Feiner Rahmen</option>
+          <option value="green">Salbeigrün</option>
+        </select>
+
+        <div class="actions">
+          <button class="primary" id="saveCard" type="button">Karte speichern</button>
+          <button id="exportCard" type="button">Als PNG exportieren</button>
+        </div>
+        <div class="actions">
+          <button id="shareCard" type="button">Teilen …</button>
+          <button id="newCard" type="button">Neue Karte</button>
+        </div>
+        <div class="status" id="status">Tipp: Auf dem iPhone einfach „Teilen …“ nutzen, um die Karte direkt in Fotos zu sichern oder per WhatsApp/Mail zu senden.</div>
+        <div class="ios-tip">
+          <strong>Als iPhone-App nutzen:</strong> In Safari unten auf das <em>Teilen</em>-Symbol tippen → <strong>„Zum Home-Bildschirm“</strong>. Dann startet dein Kartenatelier im Vollbild wie eine eigene App.
+        </div>
+      </div>
+
+      <div class="panel preview-panel">
+        <h2>Live-Vorschau</h2>
+        <div class="preview-wrap">
+          <div class="card" id="card">
+            <div class="photo" id="photoBox">
+              <img id="previewPhoto" alt="">
+              <div class="placeholder" id="placeholder"><div><span>✧</span>Dein Foto erscheint hier</div></div>
+              <div class="drag-hint">Ziehen · 2 Finger zoomen</div>
+            </div>
+            <div class="card-copy">
+              <div class="greeting" id="previewGreeting">Wir wünschen euch fröhliche Weihnachten</div>
+              <div class="personal" id="previewMessage"></div>
+              <div class="sender" id="previewSender"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hint">Die Vorschau zeigt genau den Bildausschnitt, der auch als PNG exportiert wird.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="saved" class="hidden">
+    <div class="panel">
+      <h2>Meine gespeicherten Karten</h2>
+      <div id="savedList" class="saved-list"></div>
+      <p class="hint">Gespeicherte Karten und Fotos bleiben lokal in diesem Browser. Exportiere wichtige Karten zusätzlich als PNG.</p>
+    </div>
+  </section>
+
+  <section id="texts" class="hidden">
+    <div class="panel" style="max-width:650px">
+      <h2>Deine Textbausteine</h2>
+      <label for="textName">Name des Textbausteins</label>
+      <input id="textName" placeholder="z. B. Weihnachtsgruß kurz">
+      <label for="textBody">Text</label>
+      <textarea id="textBody" placeholder="Schreibe hier deinen wiederverwendbaren Text …"></textarea>
+      <div class="actions">
+        <button class="primary" id="saveText" type="button">Textbaustein speichern</button>
+      </div>
+      <div id="textList" style="margin-top:20px"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="Navigation">
+  <button class="active" data-tab="editor" type="button"><span class="ico">✎</span><span>Gestalten</span></button>
+  <button data-tab="saved" type="button"><span class="ico">🗂</span><span>Karten</span></button>
+  <button data-tab="texts" type="button"><span class="ico">❝</span><span>Texte</span></button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+let photoData="",editingId=null;
+let crop={zoom:1,panX:0,panY:0};
+const fields=["occasion","greeting","message","sender","design"];
+
+const previewImg=$("previewPhoto");
+const photoBox=$("photoBox");
+
+function computeImagePlacement(natW,natH,boxW,boxH,c){
+ if(!natW||!natH||!boxW||!boxH)return {drawW:0,drawH:0,dx:0,dy:0,maxX:0,maxY:0};
+ const coverScale=Math.max(boxW/natW,boxH/natH);
+ const scale=coverScale*(c.zoom||1);
+ const drawW=natW*scale;
+ const drawH=natH*scale;
+ const maxX=Math.max(0,(drawW-boxW)/2);
+ const maxY=Math.max(0,(drawH-boxH)/2);
+ const px=Math.max(-1,Math.min(1,c.panX||0));
+ const py=Math.max(-1,Math.min(1,c.panY||0));
+ const dx=(boxW-drawW)/2+px*maxX;
+ const dy=(boxH-drawH)/2+py*maxY;
+ return {drawW,drawH,dx,dy,maxX,maxY};
+}
+
+function applyPhotoTransform(){
+ const hasPhoto=Boolean(photoData);
+ $("cropControls").classList.toggle("hidden",!hasPhoto);
+ photoBox.classList.toggle("draggable",hasPhoto);
+ $("zoomRange").value=String(crop.zoom);
+ $("zoomValue").textContent=Math.round(crop.zoom*100)+" %";
+ if(!hasPhoto||!previewImg.naturalWidth)return;
+ const rect=photoBox.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const p=computeImagePlacement(previewImg.naturalWidth,previewImg.naturalHeight,rect.width,rect.height,crop);
+ previewImg.style.width=p.drawW+"px";
+ previewImg.style.height=p.drawH+"px";
+ previewImg.style.left=p.dx+"px";
+ previewImg.style.top=p.dy+"px";
+}
+
+function resetCrop(){
+ crop={zoom:1,panX:0,panY:0};
+ applyPhotoTransform();
+}
+
+function update(){
+ $("previewGreeting").textContent=$("greeting").value;
+ $("previewMessage").textContent=$("message").value;
+ $("previewSender").textContent=$("sender").value;
+ $("card").className="card "+$("design").value;
+ if(previewImg.getAttribute("src")!==(photoData||"")){
+  previewImg.src=photoData||"";
+ }
+ previewImg.style.display=photoData?"block":"none";
+ $("placeholder").style.display=photoData?"none":"grid";
+ requestAnimationFrame(applyPhotoTransform);
+}
+
+previewImg.addEventListener("load",applyPhotoTransform);
+window.addEventListener("resize",applyPhotoTransform);
+
+$("zoomRange").addEventListener("input",e=>{
+ crop.zoom=Math.max(1,Math.min(3,parseFloat(e.target.value)||1));
+ applyPhotoTransform();
+});
+$("resetCrop").addEventListener("click",resetCrop);
+
+// Multi-Touch Pinch-to-Zoom + Drag via Pointer Events (optimal für iPhone)
+const pointers=new Map();
+let dragStartX=0,dragStartY=0,startPanX=0,startPanY=0;
+let pinchStartDist=0,pinchStartZoom=1;
+
+function getPinchDist(){
+ const pts=[...pointers.values()];
+ if(pts.length<2)return 0;
+ return Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y);
+}
+
+photoBox.addEventListener("pointerdown",e=>{
+ if(!photoData||!previewImg.naturalWidth)return;
+ photoBox.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1){
+  dragStartX=e.clientX;
+  dragStartY=e.clientY;
+  startPanX=crop.panX;
+  startPanY=crop.panY;
+  photoBox.classList.add("dragging");
+ }else if(pointers.size===2){
+  pinchStartDist=getPinchDist();
+  pinchStartZoom=crop.zoom;
+ }
+});
+
+photoBox.addEventListener("pointermove",e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1){
+  const rect=photoBox.getBoundingClientRect();
+  const p=computeImagePlacement(previewImg.naturalWidth,previewImg.naturalHeight,rect.width,rect.height,crop);
+  const dx=e.clientX-dragStartX;
+  const dy=e.clientY-dragStartY;
+  if(p.maxX>0.5)crop.panX=Math.max(-1,Math.min(1,startPanX+dx/p.maxX));
+  if(p.maxY>0.5)crop.panY=Math.max(-1,Math.min(1,startPanY+dy/p.maxY));
+  applyPhotoTransform();
+ }else if(pointers.size===2&&pinchStartDist>10){
+  const dist=getPinchDist();
+  const ratio=dist/pinchStartDist;
+  crop.zoom=Math.max(1,Math.min(3,Math.round(pinchStartZoom*ratio*100)/100));
+  applyPhotoTransform();
+ }
+});
+
+function endPointer(e){
+ pointers.delete(e.pointerId);
+ if(e&&e.pointerId!==undefined&&photoBox.hasPointerCapture(e.pointerId)){
+  try{photoBox.releasePointerCapture(e.pointerId);}catch{}
+ }
+ if(pointers.size===1){
+  const [pt]=[...pointers.values()];
+  dragStartX=pt.x;
+  dragStartY=pt.y;
+  startPanX=crop.panX;
+  startPanY=crop.panY;
+ }else if(pointers.size===0){
+  photoBox.classList.remove("dragging");
+ }
+}
+photoBox.addEventListener("pointerup",endPointer);
+photoBox.addEventListener("pointercancel",endPointer);
+
+photoBox.addEventListener("wheel",e=>{
+ if(!photoData)return;
+ e.preventDefault();
+ const delta=e.deltaY<0?0.08:-0.08;
+ crop.zoom=Math.max(1,Math.min(3,Math.round((crop.zoom+delta)*100)/100));
+ applyPhotoTransform();
+},{passive:false});
+
+fields.forEach(id=>$(id).addEventListener("input",update));
+$("photoInput").addEventListener("change",e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{photoData=r.result;crop={zoom:1,panX:0,panY:0};update()};
+ r.readAsDataURL(f);
+});
+
+function getCards(){try{return JSON.parse(localStorage.getItem("kartenatelier_cards")||"[]")}catch{return []}}
+function putCards(a){try{localStorage.setItem("kartenatelier_cards",JSON.stringify(a));return true}catch(e){$("status").textContent="Speicher voll. Bitte ein kleineres Foto verwenden oder ältere Karten löschen.";return false}}
+function snapshot(){return {id:editingId||String(Date.now()),occasion:$("occasion").value,greeting:$("greeting").value,message:$("message").value,sender:$("sender").value,design:$("design").value,photo:photoData,crop:{...crop},updated:new Date().toLocaleString("de-DE")}}
+$("saveCard").onclick=()=>{let a=getCards(),c=snapshot();const i=a.findIndex(x=>x.id===c.id);if(i>=0)a[i]=c;else a.unshift(c);if(putCards(a)){editingId=c.id;$("status").textContent="Karte gespeichert.";renderCards()}};
+function loadCard(c){editingId=c.id;fields.forEach(k=>$(k).value=c[k]||"");photoData=c.photo||"";crop=c.crop?{zoom:c.crop.zoom||1,panX:c.crop.panX||0,panY:c.crop.panY||0}:{zoom:1,panX:0,panY:0};$("photoInput").value="";update();showTab("editor")}
+function renderCards(){let a=getCards();$("savedList").innerHTML="";if(!a.length){$("savedList").textContent="Noch keine Karten gespeichert.";return}a.forEach(c=>{let d=document.createElement("div");d.className="saved";let title=document.createElement("strong");title.textContent=c.occasion||"Grußkarte";let p=document.createElement("p");p.textContent=(c.updated||"")+" · "+(c.message||"Ohne Zusatztext").slice(0,75);let acts=document.createElement("div");acts.className="actions";let edit=document.createElement("button");edit.textContent="Öffnen";edit.onclick=()=>loadCard(c);let del=document.createElement("button");del.textContent="Löschen";del.onclick=()=>{if(confirm("Diese Karte wirklich löschen?")){putCards(getCards().filter(x=>x.id!==c.id));renderCards()}};acts.append(edit,del);d.append(title,p,acts);$("savedList").append(d)})}
+
+function showTab(tab){
+ document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!==tab));
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ if(tab==="saved")renderCards();
+ if(tab==="texts")renderTexts();
+ if(tab==="editor")requestAnimationFrame(applyPhotoTransform);
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+function loadImage(src){
+ return new Promise(resolve=>{
+  const img=new Image();
+  img.onload=()=>resolve(img);
+  img.onerror=()=>resolve(null);
+  img.src=src;
+ });
+}
+
+function wrap(ctx,text,max){
+ const lines=[];
+ for(const para of String(text||"").split(/\r?\n/)){
+  const words=para.split(/\s+/).filter(Boolean);
+  if(!words.length){lines.push("");continue;}
+  let line="";
+  for(const word of words){
+   const test=line?line+" "+word:word;
+   if(ctx.measureText(test).width>max&&line){lines.push(line);line=word;}
+   else line=test;
+  }
+  if(line)lines.push(line);
+ }
+ return lines;
+}
+
+function filenameBase(){
+ const raw=($("occasion").value||"grusskarte").trim().toLowerCase()
+  .replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+  .replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"");
+ return raw||"grusskarte";
+}
+
+async function drawCard(scale=2){
+ if(document.fonts&&document.fonts.ready){try{await document.fonts.ready;}catch{}}
+ const w=1200,h=848,canvas=document.createElement("canvas");
+ canvas.width=w*scale;canvas.height=h*scale;
+ const ctx=canvas.getContext("2d");
+ ctx.scale(scale,scale);
+
+ const design=$("design").value;
+ const isFramed=design==="framed";
+ const isBotanical=design==="botanical";
+ const isGreen=design==="green";
+
+ const cardBg=isGreen?"#e7eee6":"#f8f7f1";
+ const copyBg=isGreen?"#e7eee6":isBotanical?"#f5f4ec":isFramed?"#ffffff":"#f8f7f1";
+ const greetingColor=isGreen?"#294b38":"#344b3b";
+
+ ctx.fillStyle=cardBg;
+ ctx.fillRect(0,0,w,h);
+
+ const pad=isFramed?12:0;
+ const innerW=w-pad*2;
+ const photoRatio=(isBotanical||isFramed)?0.61:0.64;
+ const photoH=(h-pad*2)*photoRatio;
+ const copyY=pad+photoH;
+ const copyH=h-pad-copyY;
+
+ const img=photoData?await loadImage(photoData):null;
+ if(img){
+  const p=computeImagePlacement(img.naturalWidth,img.naturalHeight,innerW,photoH,crop);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad,pad,innerW,photoH);
+  ctx.clip();
+  ctx.drawImage(img,pad+p.dx,pad+p.dy,p.drawW,p.drawH);
+  ctx.restore();
+ }else{
+  const grad=ctx.createLinearGradient(pad,pad,pad+innerW,pad+photoH);
+  grad.addColorStop(0,"#dce6dc");
+  grad.addColorStop(1,"#b8c9ba");
+  ctx.fillStyle=grad;
+  ctx.fillRect(pad,pad,innerW,photoH);
+  ctx.textAlign="center";
+  ctx.fillStyle="#63786a";
+  ctx.font="48px Georgia, serif";
+  ctx.fillText("✧",w/2,pad+photoH/2-12);
+  ctx.font="24px system-ui, sans-serif";
+  ctx.fillText("Dein Foto erscheint hier",w/2,pad+photoH/2+32);
+ }
+
+ ctx.fillStyle=copyBg;
+ ctx.fillRect(pad,copyY,innerW,copyH);
+
+ ctx.fillStyle="#a9b8a9";
+ ctx.fillRect(w/2-22,copyY+22,44,2);
+
+ ctx.textAlign="center";
+ ctx.textBaseline="top";
+
+ const greetingText=$("greeting").value;
+ let fontSize=58;
+ const maxTextW=innerW-140;
+ ctx.fillStyle=greetingColor;
+ ctx.font=`${fontSize}px Georgia, serif`;
+ let gLines=wrap(ctx,greetingText,maxTextW);
+ while(gLines.length>2&&fontSize>34){
+  fontSize-=3;
+  ctx.font=`${fontSize}px Georgia, serif`;
+  gLines=wrap(ctx,greetingText,maxTextW);
+ }
+
+ let y=copyY+48;
+ for(const line of gLines.slice(0,3)){
+  ctx.fillText(line,w/2,y);
+  y+=fontSize*1.18;
+ }
+
+ const msgText=$("message").value;
+ if(msgText.trim()){
+  ctx.fillStyle="#526357";
+  ctx.font="30px Georgia, serif";
+  const mLines=wrap(ctx,msgText,innerW-180).slice(0,6);
+  y+=14;
+  for(const line of mLines){
+   if(y+36>h-pad-65)break;
+   ctx.fillText(line,w/2,y);
+   y+=40;
+  }
+ }
+
+ const senderText=$("sender").value.trim();
+ if(senderText){
+  ctx.fillStyle="#78877b";
+  ctx.font="italic 27px Georgia, serif";
+  ctx.fillText(senderText,w/2,Math.min(y+18,h-pad-52));
+ }
+
+ if(isFramed){
+  ctx.strokeStyle="#c5d0c3";
+  ctx.lineWidth=1.5;
+  ctx.strokeRect(12,12,w-24,h-24);
+ }
+
+ return canvas;
+}
+
+function canvasToBlob(canvas,type="image/png"){
+ return new Promise(resolve=>canvas.toBlob(b=>resolve(b),type));
+}
+
+$("exportCard").onclick=async()=>{
+ try{
+  $("status").textContent="PNG wird erstellt …";
+  const canvas=await drawCard(2);
+  const blob=await canvasToBlob(canvas,"image/png");
+  if(!blob)throw new Error("Blob konnte nicht erzeugt werden.");
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.download=`${filenameBase()}.png`;
+  a.href=url;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  $("status").textContent=`PNG-Datei „${a.download}“ wurde erstellt.`;
+ }catch(err){
+  $("status").textContent="Export fehlgeschlagen: "+(err&&err.message?err.message:"Unbekannter Fehler");
+ }
+};
+
+$("shareCard").onclick=async()=>{
+ try{
+  const canvas=await drawCard(2);
+  const blob=await canvasToBlob(canvas,"image/png");
+  if(!blob)throw new Error("Bilddaten fehlen.");
+  const file=new File([blob],`${filenameBase()}.png`,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:$("occasion").value,text:$("greeting").value});
+  }else{
+   $("status").textContent="Direktes Teilen wird von diesem Browser nicht unterstützt. Bitte „Als PNG exportieren“ nutzen und das Bild im Messenger oder in der E-Mail anhängen.";
+  }
+ }catch(e){
+  if(e&&e.name==="AbortError")return;
+  $("status").textContent="Teilen fehlgeschlagen. Bitte „Als PNG exportieren“ verwenden.";
+ }
+};
+
+$("newCard").onclick=()=>{if(!confirm("Eine neue Karte beginnen? Nicht gespeicherte Änderungen gehen verloren."))return;editingId=null;fields.forEach(k=>$(k).value=k==="greeting"?"Wir wünschen euch fröhliche Weihnachten":k==="occasion"?"Weihnachten":k==="design"?"classic":"");photoData="";crop={zoom:1,panX:0,panY:0};$("photoInput").value="";update();$("status").textContent="Neue Karte bereit."};
+function getTexts(){try{return JSON.parse(localStorage.getItem("kartenatelier_texts")||"[]")}catch{return []}}
+function renderTexts(){let el=$("textList");el.innerHTML="";let a=getTexts();if(!a.length){el.textContent="Noch keine Textbausteine gespeichert.";return}a.forEach((t,i)=>{let d=document.createElement("div");d.style.cssText="border-top:1px solid #dce3dc;padding:12px 0";let b=document.createElement("strong");b.textContent=t.name;let p=document.createElement("p");p.textContent=t.body;let use=document.createElement("button");use.textContent="In Karte übernehmen";use.onclick=()=>{$("message").value=t.body;update();showTab("editor")};let del=document.createElement("button");del.textContent="Löschen";del.style.marginLeft="8px";del.onclick=()=>{a.splice(i,1);localStorage.setItem("kartenatelier_texts",JSON.stringify(a));renderTexts()};d.append(b,p,use,del);el.append(d)})}
+$("saveText").onclick=()=>{let name=$("textName").value.trim(),body=$("textBody").value.trim();if(!name||!body){alert("Bitte Namen und Text eingeben.");return}let a=getTexts();a.unshift({name,body});localStorage.setItem("kartenatelier_texts",JSON.stringify(a));$("textName").value="";$("textBody").value="";renderTexts()};
+update();renderCards();
+</script>
+</body></html>
